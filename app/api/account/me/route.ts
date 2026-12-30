@@ -1,93 +1,14 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { auth } from "@/lib/auth/server";
-import type { User } from "@prisma/client";
-
-// Utility type for Neon Auth session structure
-type AuthSession = {
-  data: {
-    user: {
-      id: string;
-      email: string;
-      name: string | null;
-    };
-    session: {
-      id: string;
-      token: string;
-      provider: string
-      expiresAt: string;
-      createdAt: string;
-      updatedAt: string;
-      ipAddress: string;
-      userAgent: string;
-      userId: string;
-      impersonatedBy: string | null;
-      activeOrganizationId: string | null;
-    };
-  } | null;
-  error: unknown;
-};
-
-// Utility: ensure user exists in Prisma
-async function ensureUser(session: AuthSession): Promise<User> {
-  if (!session?.data?.user?.id) {
-    throw new Error("Unauthorized");
-  }
-
-  const userId = session.data.user.id;
-  const email = session.data.user.email;
-  const displayName = session.data.user.name;
-
-  let user: User | null = null;
-
-  // Try by ID
-  user = await prisma.user.findUnique({ where: { id: userId } });
-  if (user) return user;
-
-  // Try by email
-  const existingByEmail = await prisma.user.findUnique({
-    where: { email },
-  });
-
-  if (existingByEmail) {
-    return prisma.user.update({
-      where: { email },
-      data: { id: userId },
-    });
-  }
-
-  // Create new user with default role
-  const userRole = await prisma.role.findUnique({
-    where: { name: "USER" },
-  });
-
-  if (!userRole) {
-    throw new Error("USER role missing in database");
-  }
-
-  //Detect provider from Neon Auth session
-  const provider = session.data.session.provider ?? "credentials";
-
-  return prisma.user.create({
-    data: {
-      id: userId,
-      email,
-      name: displayName,
-      roleId: userRole.id,
-      authProvider: provider,
-    },
-  });
-}
-
+import { getCurrentUser } from "@/lib/currentUser";
 // ---------------- GET ----------------
 export async function GET() {
-  const session = (await auth.getSession()) as AuthSession;
+  const user = await getCurrentUser();
 
-  if (!session?.data?.user?.id) {
+  if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const user = await ensureUser(session);
 
   const result = await prisma.user.findUnique({
     where: { id: user.id },
@@ -112,13 +33,12 @@ export async function GET() {
 
 // ---------------- PUT ----------------
 export async function PUT(req: Request) {
-  const session = (await auth.getSession()) as AuthSession;
+  const user = await getCurrentUser();
 
-  if (!session?.data?.user?.id) {
+  if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const user = await ensureUser(session);
   const body = await req.json();
 
   // Update the local Prisma database

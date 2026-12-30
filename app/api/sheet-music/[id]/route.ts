@@ -23,6 +23,7 @@ export async function GET(
       where: {
         id,
       },
+      omit: { pdfUrl: true },
       include: {
         categories: {
           include: {
@@ -39,6 +40,7 @@ export async function GET(
       );
     }
 
+    // The public catalog must not expose full score URLs.
     return NextResponse.json(sheetMusic);
 
   } catch (error) {
@@ -74,7 +76,10 @@ export async function PATCH(
 
     const { id } = await params;
     const body = await request.json();
-
+    const priceCents = Number(body.priceCents);
+    if (!Number.isInteger(priceCents) || priceCents <= 0 || priceCents > 2147483647) {
+      return NextResponse.json({ error: "Invalid price" }, { status: 400 });
+    }
     const existingSheetMusic = await prisma.sheetMusic.findUnique({
       where: {
         id,
@@ -133,7 +138,7 @@ export async function PATCH(
         data: {
           title: body.title,
           description: body.description || null,
-          priceCents: Number(body.priceCents),
+          priceCents,
           imageUrl: body.imageUrl || null,
 
           // Saved new media link from frontend form input
@@ -213,8 +218,14 @@ export async function DELETE(
 
     if (urlsToDelete.length > 0) {
       try {
-        await del(urlsToDelete, {
-          token: process.env.BLOB_READ_WRITE_TOKEN,
+        const privateUrls = urlsToDelete.filter((url) => {
+          try { return new URL(url).hostname.endsWith(".private.blob.vercel-storage.com"); }
+          catch { return false; }
+        });
+        const publicUrls = urlsToDelete.filter((url) => !privateUrls.includes(url));
+        if (publicUrls.length) await del(publicUrls, { token: process.env.BLOB_READ_WRITE_TOKEN });
+        if (privateUrls.length) await del(privateUrls, {
+          token: process.env.BLOB_PRIVATE_READ_WRITE_TOKEN || process.env.BLOB_READ_WRITE_TOKEN,
         });
         console.log("Successfully wiped assets from blob storage");
       } catch (blobError) {

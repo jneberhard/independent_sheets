@@ -58,17 +58,23 @@ export async function GET() {
 //POST: Finalize digital authorization checkout transaction pipelines
 export async function POST(req: Request) {
   try {
-    const body = await req.json();
-    const { items, customer } = body;
-
     const currentUser = await getCurrentUser();
-    const targetUserId = currentUser?.id || customer?.userId;
+    const targetUserId = currentUser?.id;
 
     if (!targetUserId) {
       return NextResponse.json(
         { success: false, error: 'Authentication missing or user context expired.' },
         { status: 401 }
       );
+    }
+
+    const body = await req.json();
+    const { items, customer } = body ?? {};
+    if (!Array.isArray(items) || items.length < 1 || items.length > 100 ||
+        items.some((item) => !item || typeof item.id !== 'string' ||
+          !Number.isSafeInteger(item.quantity) || item.quantity < 1 || item.quantity > 1000) ||
+        !customer || typeof customer !== 'object') {
+      return NextResponse.json({ success: false, error: 'Invalid cart or customer details' }, { status: 400 });
     }
 
     const {
@@ -143,7 +149,7 @@ export async function POST(req: Request) {
           throw new Error(`CRITICAL_MISSING_PIECE:${item.id}`);
         }
 
-        const itemQty = item.quantity || 1;
+        const itemQty = item.quantity;
         const totalItemCostCents = pieceOfMusic.priceCents * itemQty;
         grandTotalCents += totalItemCostCents;
 

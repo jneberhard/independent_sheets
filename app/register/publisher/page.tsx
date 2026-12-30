@@ -108,11 +108,12 @@ export default function PublisherRegisterPage() {
     }
 
     try {
-      await authClient.signUp.email({
+      const { error: signupError } = await authClient.signUp.email({
         name: `${formData.firstName} ${formData.lastName}`,
         email: formData.email,
         password: formData.password,
       });
+      if (signupError) throw new Error(signupError.message || "Sign up failed");
 
       const response = await fetch("/api/register/publisher", {
         method: "POST",

@@ -73,7 +73,7 @@ export async function PATCH(
       },
     });
 
-    return NextResponse.json({ success: true, user: updatedUser });
+    return NextResponse.json({ success: true, user: { id: updatedUser.id, roleId: updatedUser.roleId, name: updatedUser.name, email: updatedUser.email, active: updatedUser.active } });
   } catch (error) {
     console.error("User update operational error:", error);
     return NextResponse.json(

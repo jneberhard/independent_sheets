@@ -12,22 +12,23 @@
     "prisma:generate": "npx prisma generate",
     "prisma:migrate": "npx prisma migrate dev --name init",
     "prisma:seed": "npx prisma db seed",
-    "prisma:studio": "npx prisma studio"
+    "prisma:studio": "npx prisma studio",
+    "test": "tsx --test tests/*.test.ts"
   },
   "dependencies": {
-    "@neondatabase/auth": "0.4.1-beta",
+    "@neon/auth": "0.10.0",
     "@neondatabase/serverless": "^1.1.0",
-    "@prisma/adapter-neon": "^7.8.0",
-    "@prisma/client": "^7.8.0",
+    "@prisma/adapter-neon": "7.10.1",
+    "@prisma/client": "7.10.1",
     "@vercel/blob": "^2.4.0",
     "bcryptjs": "^3.0.3",
     "lucide-react": "^1.16.0",
-    "next": "16.2.6",
+    "next": "16.5.3",
     "pdf-lib": "^1.17.1",
-    "prisma": "^7.8.0",
-    "react": "19.2.4",
-    "react-dom": "19.2.4",
-    "ws": "^8.20.1"
+    "prisma": "7.10.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "ws": "^8.21.0"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
@@ -38,13 +39,37 @@
     "@types/ws": "^8.18.1",
     "dotenv": "^17.2.3",
     "eslint": "^9",
-    "eslint-config-next": "16.2.6",
+    "eslint-config-next": "16.5.3",
     "tailwindcss": "^4",
-    "tsx": "^4.22.3",
-    "typescript": "^5",
-    "vercel": "^54.1.0"
+    "tsx": "^4.23.18",
+    "typescript": "^5"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
+  },
+  "pnpm": {
+    "overrides": {
+      "@prisma/config>effect": "3.22.1",
+      "foreground-child>cross-spawn": "7.1.1",
+      "mysql2": "3.25.0",
+      "styled-jsx>@babel/core": "7.29.6",
+      "baseline-browser-mapping": "2.11.0",
+      "browserslist": "4.28.7",
+      "fast-uri": "3.1.9",
+      "@babel/core>semver": "6.3.2",
+      "source-map-js": "1.2.2",
+      "@vercel/blob>undici": "6.29.1",
+      "@babel/core": "7.29.6",
+      "eslint>cross-spawn": "7.1.1",
+      "ajv@8": "8.18.0",
+      "postcss": "8.5.23",
+      "esbuild": "0.28.2",
+      "brace-expansion@1": "1.1.21",
+      "js-yaml@4": "4.3.2",
+      "minimatch@10": "11.0.25",
+      "semver@7": "7.8.6",
+      "zod@4": "4.6.7",
+      "semver@6": "6.3.2"
+    }
   }
 }

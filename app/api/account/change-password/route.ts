@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/lib/auth/server";
-import { ensureUser } from "@/lib/auth/ensureUser";
+import { getCurrentUser } from "@/lib/currentUser";
 import bcrypt from "bcryptjs";
 
 // POST: Handle password change requests for authenticated users
@@ -13,8 +13,9 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    // ensureUser guarantees the user exists in Prisma and returns the DB row
-    const dbUser = await ensureUser(session);
+    // Reuse the authenticated application account; never rewrite its ID.
+    const dbUser = await getCurrentUser();
+    if (!dbUser) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
     // Block Google/OAuth users from executing standard password changes
     if (dbUser.authProvider !== "credentials") {
