@@ -16,5 +16,5 @@ export async function getUser() {
     },
   });
 
-  return user;
+  return user?.active ? user : null;
 }

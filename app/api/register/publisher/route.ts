@@ -1,9 +1,14 @@
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
+import { auth } from "@/lib/auth/server";
 
 export async function POST(request: Request) {
   try {
     const body = await request.json();
+    const { data: session } = await auth.getSession();
+    if (!session?.user?.id || !session.user.email || session.user.email !== body.email) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
 
     // The publisher signup starts here so we can make sure the role exists before
     // creating the user and the nested publisher profile together.
@@ -37,6 +42,7 @@ export async function POST(request: Request) {
     // stays in sync and we do not end up with a half-finished signup.
     const user = await prisma.user.create({
       data: {
+        id: session.user.id,
         email: body.email,
         name: `${body.firstName} ${body.lastName}`,
         roleId: publisherRole.id,
@@ -73,7 +79,7 @@ export async function POST(request: Request) {
       },
     });
 
-    return NextResponse.json(user);
+    return NextResponse.json({ id: user.id });
   } catch (error) {
     console.error(error);
 

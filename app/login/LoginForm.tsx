@@ -44,12 +44,13 @@ export default function LoginForm() {
     try {
       // Sign in through Neon Auth first, then use our local role lookup to send
       // the user to the right dashboard.
-      await authClient.signIn.email({
+      const { error: signInError } = await authClient.signIn.email({
         email,
         password,
       });
 
-      const response = await fetch("/api/auth/me");
+      if (signInError) throw new Error("Sign in unsuccessful");
+      const response = await fetch("/api/auth/me", { cache: "no-store" });
 
       if (!response.ok) {
         throw new Error("Failed to load user role");
@@ -67,9 +68,9 @@ export default function LoginForm() {
       }
 
       router.refresh();
-    } catch (error) {
-      console.error("Login failed:", error);
-      router.push(`/register?email=${encodeURIComponent(email)}`);
+    } catch {
+      // Do not disclose account existence or include an email in a redirect URL.
+      setPasswordError("Unable to sign in. Check your credentials, verify your email if required, or contact support.");
     }
   }
 

@@ -50,22 +50,34 @@ export async function GET(_: Request, { params }: RouteContext) {
       );
     }
 
-    if (sheetMusic.pdfUrl.includes(".blob.vercel-storage.com")) {
-      const blob = await get(sheetMusic.pdfUrl, {
-        access: "private",
-      });
-
-      if (!blob) {
-        return NextResponse.json(
-          { error: "Download file not found" },
-          { status: 404 }
-        );
-      }
-
-      return NextResponse.redirect(blob.blob.downloadUrl);
+    const url = new URL(sheetMusic.pdfUrl);
+    if (url.protocol !== "https:") {
+      return NextResponse.json({ error: "Invalid download location" }, { status: 400 });
     }
 
-    return NextResponse.redirect(sheetMusic.pdfUrl);
+    // Legacy public storage remains supported until a private-store migration.
+    // Private blobs must stream through this authenticated route.
+    if (url.hostname.endsWith(".private.blob.vercel-storage.com")) {
+      const blob = await get(url.href, {
+        access: "private",
+        ...(process.env.BLOB_PRIVATE_READ_WRITE_TOKEN ? { token: process.env.BLOB_PRIVATE_READ_WRITE_TOKEN } : {}),
+      });
+      if (!blob || blob.statusCode !== 200) {
+        return NextResponse.json({ error: "Download file not found" }, { status: 404 });
+      }
+      return new Response(blob.stream, {
+        headers: {
+          "Content-Type": "application/pdf",
+          "Content-Disposition": "attachment; filename=sheet-music.pdf",
+          "Cache-Control": "private, no-store",
+          "X-Content-Type-Options": "nosniff",
+        },
+      });
+    }
+
+    const response = NextResponse.redirect(url);
+    response.headers.set("Cache-Control", "private, no-store");
+    return response;
   } catch (error) {
     console.error("Download failed:", error);
 

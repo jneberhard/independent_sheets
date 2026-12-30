@@ -57,11 +57,12 @@ export default function RegisterPage() {
     }
 
     try {
-      await authClient.signUp.email({
+      const { error: signupError } = await authClient.signUp.email({
         name,
         email,
         password,
       });
+      if (signupError) throw new Error(signupError.message || "Sign up failed");
 
       await fetch("/api/register/user", {
         method: "POST",

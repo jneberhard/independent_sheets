@@ -2,14 +2,14 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from "@/lib/currentUser";
 
-export async function GET(request: Request) {
+export async function GET() {
   try {
-    const { searchParams } = new URL(request.url);
-    const userId = searchParams.get('userId');
-
-    if (!userId) {
-      return NextResponse.json({ error: 'Missing required user identification parameter.' }, { status: 400 });
+    // Never trust caller-provided IDs for personal contact details.
+    const currentUser = await getCurrentUser();
+    if (!currentUser) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
+    const userId = currentUser.id;
 
     const user = await prisma.user.findUnique({
       where: { id: userId },
@@ -78,6 +78,11 @@ export async function PATCH(request: Request) {
         city: body.city || null,
         stateProvince: body.stateProvince || null,
         postalCode: body.postalCode || null,
+      },
+      select: {
+        firstName: true, lastName: true, phoneNumber: true,
+        addressLine1: true, addressLine2: true, city: true,
+        stateProvince: true, postalCode: true,
       },
     });
 
